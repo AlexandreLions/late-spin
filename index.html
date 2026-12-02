@@ -534,7 +534,7 @@ function animate(){
     if (drag.on) return;
     const diff = target - pos;
     if (Math.abs(diff) < .002) { pos = target; layout(); return; }
-    pos += diff * .17; layout(); raf = requestAnimationFrame(step);
+    pos += diff * .1; layout(); raf = requestAnimationFrame(step);
   };
   raf = requestAnimationFrame(step);
 }
@@ -552,7 +552,7 @@ stage.addEventListener("pointermove", e => {
   const dx = e.clientX - drag.x0; drag.moved = Math.max(drag.moved, Math.abs(dx));
   const now = performance.now(), dt = Math.max(1, now - drag.lastT);
   drag.v = .8 * drag.v + .2 * ((e.clientX - drag.lastX) / dt); drag.lastX = e.clientX; drag.lastT = now;
-  pos = Math.max(-.4, Math.min(records.length - .6, drag.p0 - dx / (S * .2)));
+  pos = Math.max(-.4, Math.min(records.length - .6, drag.p0 - dx / (S * .55)));
   target = Math.round(pos); layout();
 });
 const endDrag = e => {
@@ -561,14 +561,14 @@ const endDrag = e => {
     const rec = e.target.closest && e.target.closest(".rec");
     if (rec) { const i = +rec.dataset.i; if (i === Math.round(target)) togglePick(i); else setTarget(i); return; }
   }
-  setTarget(Math.round(pos - drag.v * 60));
+  setTarget(Math.round(pos - drag.v * 12));
 };
 stage.addEventListener("pointerup", endDrag);
 stage.addEventListener("pointercancel", endDrag);
 let wheelAcc = 0;
 stage.addEventListener("wheel", e => {
   e.preventDefault(); wheelAcc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-  if (Math.abs(wheelAcc) > 50) { setTarget(target + Math.sign(wheelAcc)); wheelAcc = 0; }
+  if (Math.abs(wheelAcc) > 140) { setTarget(target + Math.sign(wheelAcc)); wheelAcc = 0; }
 }, { passive:false });
 window.addEventListener("keydown", e => {
   if ($("#addDlg").open) return;
