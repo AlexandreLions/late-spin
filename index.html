@@ -260,6 +260,14 @@ dialog input:focus{outline:1px solid var(--paper)}
 #fRes b{display:block;font-weight:400;font-size:13px}
 #fRes small{display:block;font-size:11.5px;color:var(--mute)}
 @media (max-aspect-ratio:1/1){.vid{width:min(92vw,360px);height:180px;left:50%;right:auto;transform:translateX(-50%);bottom:max(110px,calc(env(safe-area-inset-bottom) + 100px))}.vid.hide{transform:translate(-50%,40px)}}
+
+/* ======== cover-only player ======== */
+#spin .platter,#spin .arm,#viz,#vizBtn{display:none!important}
+#spin .deck{--d:min(80vw,40vh)}
+#spin .stack{left:0;right:0;top:0;bottom:auto;width:100%}
+#spin .stack .sl{transform:none!important;filter:none!important;opacity:0;transition:opacity .45s}
+#spin .stack .sl[data-rel="0"]{opacity:1}
+@media (min-aspect-ratio:1/1){#spin .deck{--d:min(36vw,56vh)}}
 </style>
 </head>
 <body data-screen="crate">
