@@ -678,7 +678,7 @@ function updateSpin(){
 tl.addEventListener("click", e => { const li = e.target.closest(".trk"); if (li) { playTrack(+li.dataset.k); openAlbum(+li.dataset.k); } });
 function startSpin(){
   if (!setIdx.length) { fillSet(); }
-  buildSpin(); cur = 0; go("spin"); playTrack(0);
+  buildSpin(); prefetchAlbums(); cur = 0; go("spin"); playTrack(0);
 }
 $("#closeSpin").onclick = () => { stopPlayback(); go("crate"); };
 $("#vizBtn").onclick = () => { const on = $("#spin").classList.toggle("viz-on"); $("#vizBtn").classList.toggle("on", on); };
@@ -717,13 +717,22 @@ function setMedia(r){
   } catch(e){}
 }
 function playTrack(k){ cur = k; updateSpin(); setPlaying(true); }
-function openAlbum(k){
+const albCache = {};
+function albumId(r){
+  if (albCache[r.dz]) return albCache[r.dz];
+  return albCache[r.dz] = jsonp("https://api.deezer.com/track/" + r.dz).then(d => d.album.id).catch(() => { delete albCache[r.dz]; return null; });
+}
+function prefetchAlbums(){ setIdx.forEach(i => albumId(records[i])); }
+function launch(path, web){
+  const t0 = Date.now();
+  location.href = "deezer://www.deezer.com/" + path;
+  setTimeout(() => { if (!document.hidden && Date.now() - t0 < 3000) location.href = web; }, 1400);
+}
+async function openAlbum(k){
   const r = records[setIdx[k]];
-  const w = window.open("about:blank", "_blank");
-  const go2 = u => { if (w) w.location.href = u; else location.href = u; };
-  jsonp("https://api.deezer.com/track/" + r.dz)
-    .then(d => go2("https://www.deezer.com/album/" + d.album.id))
-    .catch(() => go2("https://www.deezer.com/track/" + r.dz));
+  const id = await albumId(r);
+  if (id) launch("album/" + id, "https://www.deezer.com/album/" + id);
+  else launch("track/" + r.dz, "https://www.deezer.com/track/" + r.dz);
 }
 function nextTrack(auto){
   if (cur < setIdx.length - 1) playTrack(cur + 1);
