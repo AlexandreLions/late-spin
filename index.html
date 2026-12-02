@@ -312,7 +312,7 @@ dialog input:focus{outline:1px solid var(--paper)}
     <div class="row-top">
       <button class="xbtn" id="closeSpin" aria-label="Close">×</button>
       <span></span>
-      <div style="display:flex;gap:8px"><button class="pill" id="vidBtn">Full track</button><button class="pill" id="vizBtn">Visualizer</button></div>
+      <div style="display:flex;gap:8px"><button class="pill" id="vidBtn">Open in Deezer</button><button class="pill" id="vizBtn">Visualizer</button></div>
     </div>
     <div class="spinbody">
       <div class="deck" id="deck">
@@ -675,14 +675,15 @@ function updateSpin(){
   $("#ytLink").href = `https://www.deezer.com/track/${r.dz}`;
   vizColor = ac;
 }
-tl.addEventListener("click", e => { const li = e.target.closest(".trk"); if (li) { playTrack(+li.dataset.k); openAlbum(+li.dataset.k); } });
+tl.addEventListener("click", e => { const li = e.target.closest(".trk"); if (li) playTrack(+li.dataset.k); });
 function startSpin(){
   if (!setIdx.length) { fillSet(); }
-  buildSpin(); prefetchAlbums(); cur = 0; go("spin"); playTrack(0);
+  unlockAudio(); buildSpin(); prefetchAlbums(); cur = 0; go("spin"); playTrack(0);
 }
 $("#closeSpin").onclick = () => { stopPlayback(); go("crate"); };
 $("#vizBtn").onclick = () => { const on = $("#spin").classList.toggle("viz-on"); $("#vizBtn").classList.toggle("on", on); };
-$("#vidBtn").onclick = () => { $("#vidbox").classList.contains("hide") ? openFull() : closeFull(); };
+$("#vidBtn").onclick = () => openAlbum(cur);
+$("#deck").onclick = () => openAlbum(cur);
 const setPlaying = p => {
   playing = p; $("#spin").classList.toggle("playing", p);
   $("#ppIcon").innerHTML = p ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
@@ -716,7 +717,24 @@ function setMedia(r){
     navigator.mediaSession.setActionHandler("nexttrack", () => nextTrack(false)); navigator.mediaSession.setActionHandler("previoustrack", prevTrack);
   } catch(e){}
 }
-function playTrack(k){ cur = k; updateSpin(); setPlaying(true); }
+async function playTrack(k){
+  cur = k; updateSpin();
+  const r = records[setIdx[cur]], tok = ++loadTok;
+  setMedia(r); clearTimeout(errTimer);
+  closeFull();
+  try {
+    const d = await jsonp("https://api.deezer.com/track/" + r.dz);
+    if (tok !== loadTok) return;
+    if (!d || !d.preview) throw new Error("no preview");
+    au.src = d.preview; au.currentTime = 0;
+    await au.play();
+  } catch(e) {
+    if (tok !== loadTok) return;
+    if (e && e.name === "NotAllowedError") { setPlaying(false); toast("Tap play"); return; }
+    toast("Can't play this one, skipping");
+    errTimer = setTimeout(() => nextTrack(true), 1800);
+  }
+}
 const albIds = {};
 function albumId(r){
   if (albIds[r.dz]) return Promise.resolve(albIds[r.dz]);
@@ -739,7 +757,7 @@ function nextTrack(auto){
   else playTrack(0);
 }
 function prevTrack(){ if (au.currentTime > 4) au.currentTime = 0; else playTrack(Math.max(0, cur - 1)); }
-function togglePlay(){ openAlbum(cur); }
+function togglePlay(){ if (!au.src || au.src === SILENCE || au.src.startsWith("data:")) return playTrack(cur); au.paused ? au.play().catch(()=>{}) : au.pause(); }
 function stopPlayback(){ loadTok++; au.pause(); closeFull(); setPlaying(false); }
 au.addEventListener("playing", () => { if (!au.src.startsWith("data:")) setPlaying(true); });
 au.addEventListener("pause", () => { if (!au.src.startsWith("data:")) setPlaying(false); });
