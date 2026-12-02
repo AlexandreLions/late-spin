@@ -717,22 +717,21 @@ function setMedia(r){
   } catch(e){}
 }
 function playTrack(k){ cur = k; updateSpin(); setPlaying(true); }
-const albCache = {};
+const albIds = {};
 function albumId(r){
-  if (albCache[r.dz]) return albCache[r.dz];
-  return albCache[r.dz] = jsonp("https://api.deezer.com/track/" + r.dz).then(d => d.album.id).catch(() => { delete albCache[r.dz]; return null; });
+  if (albIds[r.dz]) return Promise.resolve(albIds[r.dz]);
+  return jsonp("https://api.deezer.com/track/" + r.dz).then(d => (albIds[r.dz] = d.album.id)).catch(() => null);
 }
 function prefetchAlbums(){ setIdx.forEach(i => albumId(records[i])); }
-function launch(path, web){
-  const t0 = Date.now();
-  location.href = "deezer://www.deezer.com/" + path;
-  setTimeout(() => { if (!document.hidden && Date.now() - t0 < 3000) location.href = web; }, 1400);
+function launch(path){
+  const a = document.createElement("a");
+  a.href = "deezer://www.deezer.com/" + path;
+  document.body.appendChild(a); a.click(); a.remove();
 }
-async function openAlbum(k){
-  const r = records[setIdx[k]];
-  const id = await albumId(r);
-  if (id) launch("album/" + id, "https://www.deezer.com/album/" + id);
-  else launch("track/" + r.dz, "https://www.deezer.com/track/" + r.dz);
+function openAlbum(k){
+  const r = records[setIdx[k]], id = albIds[r.dz];
+  if (id) return launch("album/" + id);
+  launch("track/" + r.dz);
 }
 function nextTrack(auto){
   if (cur < setIdx.length - 1) playTrack(cur + 1);
