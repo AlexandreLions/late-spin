@@ -667,10 +667,10 @@ function updateSpin(){
   $("#ytLink").href = `https://www.deezer.com/track/${r.dz}`;
   vizColor = ac;
 }
-tl.addEventListener("click", e => { const li = e.target.closest(".trk"); if (li) playTrack(+li.dataset.k); });
+tl.addEventListener("click", e => { const li = e.target.closest(".trk"); if (li) { playTrack(+li.dataset.k); openAlbum(+li.dataset.k); } });
 function startSpin(){
   if (!setIdx.length) { fillSet(); }
-  unlockAudio(); buildSpin(); cur = 0; go("spin"); playTrack(0);
+  buildSpin(); cur = 0; go("spin"); playTrack(0);
 }
 $("#closeSpin").onclick = () => { stopPlayback(); go("crate"); };
 $("#vizBtn").onclick = () => { const on = $("#spin").classList.toggle("viz-on"); $("#vizBtn").classList.toggle("on", on); };
@@ -708,23 +708,14 @@ function setMedia(r){
     navigator.mediaSession.setActionHandler("nexttrack", () => nextTrack(false)); navigator.mediaSession.setActionHandler("previoustrack", prevTrack);
   } catch(e){}
 }
-async function playTrack(k){
-  cur = k; updateSpin();
-  const r = records[setIdx[cur]], tok = ++loadTok;
-  setMedia(r); clearTimeout(errTimer);
-  closeFull();
-  try {
-    const d = await jsonp("https://api.deezer.com/track/" + r.dz);
-    if (tok !== loadTok) return;
-    if (!d || !d.preview) throw new Error("no preview");
-    au.src = d.preview; au.currentTime = 0;
-    await au.play();
-  } catch(e) {
-    if (tok !== loadTok) return;
-    if (e && e.name === "NotAllowedError") { setPlaying(false); toast("Tap play"); return; }
-    toast("Can't play this one, skipping");
-    errTimer = setTimeout(() => nextTrack(true), 1800);
-  }
+function playTrack(k){ cur = k; updateSpin(); setPlaying(true); }
+function openAlbum(k){
+  const r = records[setIdx[k]];
+  const w = window.open("about:blank", "_blank");
+  const go2 = u => { if (w) w.location.href = u; else location.href = u; };
+  jsonp("https://api.deezer.com/track/" + r.dz)
+    .then(d => go2("https://www.deezer.com/album/" + d.album.id))
+    .catch(() => go2("https://www.deezer.com/track/" + r.dz));
 }
 function nextTrack(auto){
   if (cur < setIdx.length - 1) playTrack(cur + 1);
@@ -732,7 +723,7 @@ function nextTrack(auto){
   else playTrack(0);
 }
 function prevTrack(){ if (au.currentTime > 4) au.currentTime = 0; else playTrack(Math.max(0, cur - 1)); }
-function togglePlay(){ if (!au.src || au.src === SILENCE || au.src.startsWith("data:")) return playTrack(cur); au.paused ? au.play().catch(()=>{}) : au.pause(); }
+function togglePlay(){ openAlbum(cur); }
 function stopPlayback(){ loadTok++; au.pause(); closeFull(); setPlaying(false); }
 au.addEventListener("playing", () => { if (!au.src.startsWith("data:")) setPlaying(true); });
 au.addEventListener("pause", () => { if (!au.src.startsWith("data:")) setPlaying(false); });
